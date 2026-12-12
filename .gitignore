@@ -1,0 +1,16 @@
+# Ignore large presentation/media files (GitHub has a 100MB single-file limit)
+# and personal school documents so only the web app deploys cleanly.
+*.pptx
+*.ppt
+*.docx
+*.doc
+*.pdf
+*.mp4
+*.mov
+*.avi
+*.mkv
+~$*
+hinh ảnh/
+video/
+.DS_Store
+Thumbs.db

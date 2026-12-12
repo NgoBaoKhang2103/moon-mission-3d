@@ -1,0 +1,2104 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slide 1: Mặt Trăng là gì và Tại sao lại phát sáng?</title>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg-space: #03050c;
+      --hud-bg: rgba(10, 15, 30, 0.78);
+      --hud-border: rgba(148, 163, 184, 0.22);
+      --hud-highlight: rgba(253, 224, 71, 0.45);
+      --sun-yellow: #fde047;
+      --sun-amber: #f59e0b;
+      --moon-silver: #e2e8f0;
+      --reflect-cyan: #bae6fd;
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent-blue: #38bdf8;
+      --danger-soft: #f87171;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-space);
+      color: var(--text-primary);
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 18% 48%, rgba(251, 191, 36, 0.08) 0%, rgba(15, 23, 42, 0.22) 38%, #03050c 78%);
+    }
+
+    #canvas-container canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      outline: none;
+      cursor: grab;
+    }
+
+    #canvas-container canvas:active {
+      cursor: grabbing;
+    }
+
+    /* Overlay UI Layer */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 12px 14px;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+    }
+
+    /* Glassmorphic Card Base */
+    .glass-card {
+      background: var(--hud-bg);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--hud-border);
+      border-radius: 14px;
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      pointer-events: auto;
+    }
+
+    /* Slide Title & Content Card */
+    .slide-card {
+      max-width: 440px;
+      padding: 10px 14px;
+      transition: all 0.3s ease;
+    }
+
+    .slide-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .slide-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--sun-yellow);
+      margin-bottom: 3px;
+    }
+
+    .slide-badge::before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--sun-yellow);
+      box-shadow: 0 0 8px var(--sun-yellow);
+    }
+
+    .slide-title {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+
+    .btn-collapse {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.65);
+      color: var(--text-secondary);
+      font-size: 15px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+    }
+
+    .btn-collapse:hover {
+      background: rgba(51, 65, 85, 0.9);
+      color: #fff;
+      border-color: rgba(253, 224, 71, 0.5);
+    }
+
+    .slide-points {
+      list-style: none;
+      margin-top: 7px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: max-height 0.28s ease, opacity 0.24s ease, margin-top 0.24s ease;
+      overflow: hidden;
+      max-height: 160px;
+      opacity: 1;
+    }
+
+    .slide-card.collapsed .slide-points {
+      max-height: 0;
+      opacity: 0;
+      margin-top: 0;
+    }
+
+    .slide-points li {
+      position: relative;
+      padding-left: 14px;
+      font-size: 12.5px;
+      line-height: 1.38;
+      color: var(--text-secondary);
+    }
+
+    .slide-points li::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 6px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-blue);
+      box-shadow: 0 0 6px rgba(56, 189, 248, 0.7);
+    }
+
+    .slide-points li strong {
+      color: var(--sun-yellow);
+      font-weight: 600;
+    }
+
+    /* Top Right Status & Legend */
+    .right-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      max-width: 310px;
+    }
+
+    .status-pill {
+      padding: 7px 12px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: border-color 0.3s ease, background 0.3s ease;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--sun-yellow);
+      box-shadow: 0 0 10px var(--sun-yellow);
+      flex-shrink: 0;
+      transition: all 0.3s ease;
+    }
+
+    .status-pill.sun-off {
+      border-color: rgba(248, 113, 113, 0.45);
+      background: rgba(30, 14, 24, 0.82);
+    }
+
+    .status-pill.sun-off .status-dot {
+      background: var(--danger-soft);
+      box-shadow: 0 0 8px rgba(248, 113, 113, 0.7);
+    }
+
+    .legend-card {
+      padding: 7px 11px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .legend-line {
+      width: 18px;
+      height: 3px;
+      border-radius: 2px;
+    }
+
+    .legend-line.incoming {
+      background: linear-gradient(90deg, #f59e0b, #fde047);
+      box-shadow: 0 0 8px rgba(253, 224, 71, 0.75);
+    }
+
+    .legend-line.reflected {
+      background: linear-gradient(90deg, #fef08a, #bae6fd);
+      box-shadow: 0 0 8px rgba(186, 230, 253, 0.7);
+    }
+
+    /* Contextual Close-up Callout */
+    .closeup-callout {
+      padding: 9px 12px;
+      border-radius: 12px;
+      border-color: rgba(253, 224, 71, 0.38);
+      max-width: 300px;
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: opacity 0.32s ease, transform 0.32s ease;
+    }
+
+    .closeup-callout.visible {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+
+    .closeup-callout-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--sun-yellow);
+      margin-bottom: 3px;
+    }
+
+    .closeup-callout-text {
+      font-size: 12px;
+      line-height: 1.38;
+      color: var(--text-secondary);
+    }
+
+    /* Bottom HUD Control Bar */
+    .bottom-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      width: 100%;
+    }
+
+    .hint-strip {
+      font-size: 11.5px;
+      color: rgba(203, 213, 225, 0.72);
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+      letter-spacing: 0.01em;
+    }
+
+    .hud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 8px 12px;
+      border-radius: 16px;
+      max-width: 100%;
+      flex-wrap: nowrap;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.72);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.2;
+      padding: 8px 13px;
+      border-radius: 11px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: transform 0.14s ease, background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(51, 65, 85, 0.88);
+      border-color: rgba(226, 232, 240, 0.45);
+      transform: translateY(-1px);
+    }
+
+    .hud-btn:active {
+      transform: translateY(0);
+    }
+
+    .hud-btn.active-sun {
+      background: linear-gradient(135deg, rgba(250, 204, 21, 0.24), rgba(245, 158, 11, 0.16));
+      border-color: rgba(253, 224, 71, 0.58);
+      color: #fef9c3;
+      box-shadow: 0 0 16px rgba(253, 224, 71, 0.16);
+    }
+
+    .hud-btn.sun-off-btn {
+      background: rgba(127, 29, 29, 0.42);
+      border-color: rgba(248, 113, 113, 0.52);
+      color: #fecaca;
+    }
+
+    .hud-btn.active-closeup {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.26), rgba(37, 99, 235, 0.22));
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #e0f2fe;
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.22);
+    }
+
+    .hud-divider {
+      width: 1px;
+      height: 26px;
+      background: rgba(148, 163, 184, 0.24);
+      flex-shrink: 0;
+    }
+
+    .slider-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px;
+      border-radius: 11px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      white-space: nowrap;
+    }
+
+    .slider-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .angle-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 108px;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(148, 163, 184, 0.35), rgba(253, 224, 71, 0.65), rgba(148, 163, 184, 0.35));
+      outline: none;
+      cursor: pointer;
+    }
+
+    .angle-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--sun-yellow);
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 10px rgba(253, 224, 71, 0.85);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .angle-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.14);
+    }
+
+    .angle-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--sun-yellow);
+      border: 2px solid #0f172a;
+      box-shadow: 0 0 10px rgba(253, 224, 71, 0.85);
+      cursor: pointer;
+    }
+
+    .angle-value {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--sun-yellow);
+      min-width: 38px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Compact adjustments for strict 960x540px embed */
+    @media (max-width: 1024px) {
+      .ui-layer {
+        padding: 10px 12px;
+      }
+      .slide-card {
+        max-width: 395px;
+        padding: 9px 12px;
+      }
+      .slide-title {
+        font-size: 15px;
+      }
+      .slide-points li {
+        font-size: 12px;
+      }
+      .hud-bar {
+        gap: 6px;
+        padding: 6px 9px;
+      }
+      .hud-btn {
+        font-size: 14px;
+        padding: 7px 9px;
+        gap: 5px;
+      }
+      .angle-slider {
+        width: 78px;
+      }
+      .slider-group {
+        padding: 4px 8px;
+        gap: 6px;
+      }
+      .angle-value {
+        min-width: 34px;
+      }
+    }
+
+    @media (max-height: 560px) {
+      .hint-strip {
+        display: none;
+      }
+      .slide-points {
+        gap: 3px;
+        margin-top: 5px;
+      }
+    }
+
+    /* Fallback error overlay if CDN/WebGL fails */
+    #error-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(3, 5, 12, 0.94);
+      padding: 24px;
+      text-align: center;
+    }
+
+    #error-overlay.show {
+      display: flex;
+    }
+
+    .error-box {
+      max-width: 480px;
+      padding: 20px 24px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(248, 113, 113, 0.45);
+    }
+
+    .error-box h2 {
+      font-size: 17px;
+      color: #fca5a5;
+      margin-bottom: 8px;
+    }
+
+    .error-box p {
+      font-size: 13.5px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container" aria-label="Mô phỏng 3D hiện tượng Mặt Trăng phản xạ ánh sáng Mặt Trời xuống Trái Đất"></div>
+
+  <div class="ui-layer">
+    <!-- Top Info & Status Row -->
+    <div class="top-bar">
+      <section class="glass-card slide-card" id="slide-card">
+        <div class="slide-card-header">
+          <div>
+            <div class="slide-badge">Slide 1 · "Ngọn đèn" của bầu trời đêm</div>
+            <h1 class="slide-title">Mặt Trăng là gì và Tại sao lại phát sáng?</h1>
+          </div>
+          <button type="button" class="btn-collapse" id="btn-collapse" title="Thu gọn / Mở rộng nội dung" aria-label="Thu gọn hoặc mở rộng nội dung">−</button>
+        </div>
+        <ul class="slide-points">
+          <li>Mặt Trăng là vệ tinh tự nhiên duy nhất của Trái Đất.</li>
+          <li>Bản thân Mặt Trăng <strong>không tự phát sáng</strong>.</li>
+          <li>Ánh sáng ta nhìn thấy là do Mặt Trăng <strong>phản xạ ánh sáng từ Mặt Trời</strong> xuống Trái Đất.</li>
+        </ul>
+      </section>
+
+      <div class="right-stack">
+        <div class="glass-card status-pill" id="status-pill">
+          <span class="status-dot"></span>
+          <span id="status-text">Mặt Trời đang chiếu sáng Mặt Trăng</span>
+        </div>
+
+        <div class="glass-card legend-card" id="legend-card">
+          <span class="legend-item"><span class="legend-line incoming"></span>Tia tới (Mặt Trời)</span>
+          <span class="legend-item"><span class="legend-line reflected"></span>Tia phản xạ (xuống Trái Đất)</span>
+        </div>
+
+        <div class="glass-card closeup-callout" id="closeup-callout">
+          <div class="closeup-callout-title">🔍 Phản xạ khuếch tán trên bề mặt đá</div>
+          <div class="closeup-callout-text">
+            Bề mặt Mặt Trăng gồ ghề gồm đất đá và hố va chạm làm tia sáng Mặt Trời hắt tán xạ ra nhiều hướng, trong đó có chùm tia truyền tới Trái Đất.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Interactive HUD -->
+    <div class="bottom-wrap">
+      <div class="hint-strip">Kéo chuột xoay 360° · Cuộn để thu phóng · Nhấn phím R đặt lại góc nhìn</div>
+      <div class="glass-card hud-bar" role="toolbar" aria-label="Bảng điều khiển mô phỏng 3D">
+        <button type="button" class="hud-btn active-sun" id="btn-toggle-sun" aria-pressed="true">
+          ☀️ Tắt ánh sáng Mặt Trời
+        </button>
+
+        <button type="button" class="hud-btn" id="btn-closeup" aria-pressed="false">
+          🔍 Cận cảnh bề mặt Mặt Trăng
+        </button>
+
+        <div class="hud-divider" aria-hidden="true"></div>
+
+        <label class="slider-group" for="angle-slider">
+          <span class="slider-label">Vị trí góc chiếu</span>
+          <input type="range" id="angle-slider" class="angle-slider" min="-38" max="38" step="1" value="0" aria-label="Điều chỉnh vị trí góc chiếu Mặt Trời" />
+          <span class="angle-value" id="angle-value">0°</span>
+        </label>
+
+        <button type="button" class="hud-btn" id="btn-reset" title="Đặt lại góc nhìn ban đầu (Phím R)">
+          🔄 Đặt lại góc nhìn
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="error-overlay" role="alert">
+    <div class="error-box">
+      <h2>Không thể khởi tạo mô phỏng 3D WebGL</h2>
+      <p id="error-message">
+        Vui lòng kiểm tra kết nối mạng để tải thư viện Three.js 0.160.0 (unpkg) và đảm bảo trình duyệt hỗ trợ WebGL.
+      </p>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. DETERMINISTIC PSEUDO-RANDOM & 2D VALUE NOISE FOR PROCEDURAL TEXTURES
+    // =========================================================================
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function createTileableNoise2D(seed, gridW, gridH) {
+      const rand = mulberry32(seed);
+      const grid = new Float32Array(gridW * gridH);
+      for (let i = 0; i < grid.length; i++) {
+        grid[i] = rand();
+      }
+      return function sample(u, v) {
+        const x = ((u % 1) + 1) % 1 * gridW;
+        const y = Math.max(0, Math.min(0.9999, v)) * (gridH - 1);
+        const x0 = Math.floor(x) % gridW;
+        const x1 = (x0 + 1) % gridW;
+        const y0 = Math.floor(y);
+        const y1 = Math.min(gridH - 1, y0 + 1);
+        const sx = x - Math.floor(x);
+        const sy = y - y0;
+        const fx = sx * sx * (3 - 2 * sx);
+        const fy = sy * sy * (3 - 2 * sy);
+        const n00 = grid[y0 * gridW + x0];
+        const n10 = grid[y0 * gridW + x1];
+        const n01 = grid[y1 * gridW + x0];
+        const n11 = grid[y1 * gridW + x1];
+        const nx0 = n00 * (1 - fx) + n10 * fx;
+        const nx1 = n01 * (1 - fx) + n11 * fx;
+        return nx0 * (1 - fy) + nx1 * fy;
+      };
+    }
+
+    function createFBM(seed, octaves = 5, baseW = 16, baseH = 8) {
+      const layers = [];
+      for (let i = 0; i < octaves; i++) {
+        layers.push({
+          fn: createTileableNoise2D(seed + i * 97, baseW * (1 << i), baseH * (1 << i)),
+          amp: Math.pow(0.5, i)
+        });
+      }
+      const norm = layers.reduce((acc, l) => acc + l.amp, 0);
+      return function fbm(u, v) {
+        let sum = 0;
+        for (let i = 0; i < layers.length; i++) {
+          sum += layers[i].fn(u, v) * layers[i].amp;
+        }
+        return sum / norm;
+      };
+    }
+
+    // =========================================================================
+    // 2. PROCEDURAL TEXTURE GENERATORS (SUN, MOON, EARTH, CLOUDS, GLOW, LABELS)
+    // =========================================================================
+    function createSunTexture() {
+      const w = 512;
+      const h = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const img = ctx.createImageData(w, h);
+      const data = img.data;
+
+      const fbmLarge = createFBM(101, 4, 10, 5);
+      const fbmFine = createFBM(209, 4, 32, 16);
+
+      for (let y = 0; y < h; y++) {
+        const v = y / h;
+        for (let x = 0; x < w; x++) {
+          const u = x / w;
+          const n1 = fbmLarge(u, v);
+          const n2 = fbmFine(u + n1 * 0.08, v + n1 * 0.04);
+          const plasma = Math.min(1, Math.max(0, n1 * 0.55 + n2 * 0.45));
+
+          // Color ramp: deep solar orange -> bright gold -> incandescent white-yellow
+          let r, g, b;
+          if (plasma < 0.45) {
+            const t = plasma / 0.45;
+            r = 234 + t * 21;
+            g = 88 + t * 90;
+            b = 12 + t * 18;
+          } else if (plasma < 0.78) {
+            const t = (plasma - 0.45) / 0.33;
+            r = 255;
+            g = 178 + t * 56;
+            b = 30 + t * 75;
+          } else {
+            const t = (plasma - 0.78) / 0.22;
+            r = 255;
+            g = 234 + t * 21;
+            b = 105 + t * 135;
+          }
+
+          const idx = (y * w + x) * 4;
+          data[idx] = Math.round(r);
+          data[idx + 1] = Math.round(g);
+          data[idx + 2] = Math.round(b);
+          data[idx + 3] = 255;
+        }
+      }
+
+      ctx.putImageData(img, 0, 0);
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      return tex;
+    }
+
+    function createSunGlowTexture(isOuter = false) {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const cx = size / 2;
+      const cy = size / 2;
+
+      const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, cx);
+      if (!isOuter) {
+        grad.addColorStop(0.0, 'rgba(255, 253, 232, 1.0)');
+        grad.addColorStop(0.24, 'rgba(253, 224, 71, 0.92)');
+        grad.addColorStop(0.48, 'rgba(251, 146, 60, 0.45)');
+        grad.addColorStop(0.75, 'rgba(234, 88, 12, 0.14)');
+        grad.addColorStop(1.0, 'rgba(234, 88, 12, 0.0)');
+      } else {
+        grad.addColorStop(0.0, 'rgba(253, 224, 71, 0.55)');
+        grad.addColorStop(0.32, 'rgba(245, 158, 11, 0.28)');
+        grad.addColorStop(0.65, 'rgba(217, 119, 6, 0.09)');
+        grad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+      }
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+
+      if (isOuter) {
+        // Subtle radial corona rays
+        ctx.save();
+        ctx.translate(cx, cy);
+        for (let i = 0; i < 16; i++) {
+          ctx.rotate(Math.PI / 8);
+          const rayGrad = ctx.createLinearGradient(0, 0, cx, 0);
+          rayGrad.addColorStop(0.0, 'rgba(253, 224, 71, 0.18)');
+          rayGrad.addColorStop(0.55, 'rgba(251, 191, 36, 0.05)');
+          rayGrad.addColorStop(1.0, 'rgba(251, 191, 36, 0.0)');
+          ctx.fillStyle = rayGrad;
+          ctx.beginPath();
+          ctx.moveTo(0, -5);
+          ctx.lineTo(cx, -1.5);
+          ctx.lineTo(cx, 1.5);
+          ctx.lineTo(0, 5);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createMoonTextures() {
+      const w = 1024;
+      const h = 512;
+
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = w;
+      colorCanvas.height = h;
+      const colorCtx = colorCanvas.getContext('2d');
+      const colorImg = colorCtx.createImageData(w, h);
+      const cData = colorImg.data;
+
+      const bumpCanvas = document.createElement('canvas');
+      bumpCanvas.width = w;
+      bumpCanvas.height = h;
+      const bumpCtx = bumpCanvas.getContext('2d');
+      const bumpImg = bumpCtx.createImageData(w, h);
+      const bData = bumpImg.data;
+
+      const fbmMaria = createFBM(404, 4, 8, 4);
+      const fbmRock = createFBM(719, 5, 24, 12);
+      const fbmMicro = createFBM(991, 3, 96, 48);
+      const rand = mulberry32(2026);
+
+      // Base lunar highland + dark maria heightfield & albedo
+      const heightMap = new Float32Array(w * h);
+      const albedoMap = new Float32Array(w * h);
+
+      for (let y = 0; y < h; y++) {
+        const v = y / h;
+        const latFactor = Math.sin(v * Math.PI);
+        for (let x = 0; x < w; x++) {
+          const u = x / w;
+          const m = fbmMaria(u, v);
+          const rock = fbmRock(u, v);
+          const micro = fbmMicro(u, v);
+
+          // Maria (darker basaltic plains) concentrated slightly away from extreme poles
+          const mariaMask = Math.max(0, Math.min(1, (0.51 - m) * 3.8 * (0.45 + 0.55 * latFactor)));
+
+          // Base greyscale brightness
+          let albedo = 0.72 + (rock - 0.5) * 0.24 + (micro - 0.5) * 0.14;
+          albedo -= mariaMask * 0.26;
+          albedo = Math.max(0.24, Math.min(0.95, albedo));
+
+          // Base terrain height
+          let elev = 0.52 + (rock - 0.5) * 0.34 + (micro - 0.5) * 0.18 - mariaMask * 0.11;
+          elev = Math.max(0.05, Math.min(0.95, elev));
+
+          const idx = y * w + x;
+          albedoMap[idx] = albedo;
+          heightMap[idx] = elev;
+        }
+      }
+
+      // Stamp realistic impact craters (large basins, medium craters, micro-pits)
+      const craters = [];
+      // Prominent craters on the front-facing & limb zones so close-up looks extraordinary
+      const heroCraters = [
+        { u: 0.23, v: 0.44, r: 0.048, depth: 0.32, rays: true },
+        { u: 0.29, v: 0.56, r: 0.036, depth: 0.28, rays: true },
+        { u: 0.18, v: 0.53, r: 0.030, depth: 0.26, rays: false },
+        { u: 0.34, v: 0.42, r: 0.026, depth: 0.24, rays: false },
+        { u: 0.25, v: 0.34, r: 0.022, depth: 0.22, rays: false },
+        { u: 0.52, v: 0.48, r: 0.045, depth: 0.30, rays: true },
+        { u: 0.72, v: 0.40, r: 0.042, depth: 0.29, rays: false }
+      ];
+      craters.push(...heroCraters);
+
+      for (let i = 0; i < 165; i++) {
+        const tier = rand();
+        const r = tier > 0.88 ? 0.022 + rand() * 0.024
+                : tier > 0.45 ? 0.009 + rand() * 0.014
+                : 0.004 + rand() * 0.006;
+        craters.push({
+          u: rand(),
+          v: 0.08 + rand() * 0.84,
+          r,
+          depth: 0.16 + rand() * 0.18,
+          rays: tier > 0.92
+        });
+      }
+
+      for (const c of craters) {
+        const cx = c.u * w;
+        const cy = c.v * h;
+        const rx = c.r * w;
+        const ry = c.r * h * 1.15;
+        const pad = c.rays ? 2.4 : 1.45;
+        const minY = Math.max(0, Math.floor(cy - ry * pad));
+        const maxY = Math.min(h - 1, Math.ceil(cy + ry * pad));
+        const spanX = Math.ceil(rx * pad);
+
+        for (let py = minY; py <= maxY; py++) {
+          const dy = (py - cy) / ry;
+          for (let dxPx = -spanX; dxPx <= spanX; dxPx++) {
+            const px = ((Math.floor(cx) + dxPx) % w + w) % w;
+            const dx = dxPx / rx;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            if (dist > pad) continue;
+
+            const idx = py * w + px;
+            if (dist < 1.0) {
+              // Bowl-shaped depression with slight central peak on larger craters
+              const bowl = Math.cos(dist * Math.PI * 0.5);
+              let deltaH = -c.depth * bowl * bowl;
+              if (c.r > 0.026 && dist < 0.22) {
+                deltaH += c.depth * 0.45 * (1 - dist / 0.22);
+              }
+              heightMap[idx] = Math.max(0.02, heightMap[idx] + deltaH);
+              albedoMap[idx] = Math.max(0.20, albedoMap[idx] - c.depth * 0.22 * bowl);
+            } else if (dist < 1.42) {
+              // Raised bright ejecta rim
+              const t = (dist - 1.0) / 0.42;
+              const rim = Math.sin((1 - t) * Math.PI * 0.5);
+              const rimPow = rim * rim;
+              heightMap[idx] = Math.min(0.99, heightMap[idx] + c.depth * 0.48 * rimPow);
+              albedoMap[idx] = Math.min(0.97, albedoMap[idx] + c.depth * 0.24 * rimPow);
+            }
+
+            // Bright subtle ejecta rays on hero craters
+            if (c.rays && dist >= 1.0 && dist < pad) {
+              const ang = Math.atan2(dy, dx);
+              const rayPattern = Math.pow(0.5 + 0.5 * Math.sin(ang * 9 + c.u * 20), 4);
+              const fade = 1 - (dist - 1.0) / (pad - 1.0);
+              albedoMap[idx] = Math.min(0.98, albedoMap[idx] + 0.11 * rayPattern * fade);
+            }
+          }
+        }
+      }
+
+      // Convert maps to RGBA pixel buffers (slightly cool regolith tint)
+      for (let i = 0; i < w * h; i++) {
+        const a = albedoMap[i];
+        const bVal = Math.round(Math.max(0, Math.min(1, heightMap[i])) * 255);
+        const p = i * 4;
+
+        cData[p] = Math.round(Math.min(255, a * 228));
+        cData[p + 1] = Math.round(Math.min(255, a * 232));
+        cData[p + 2] = Math.round(Math.min(255, a * 240));
+        cData[p + 3] = 255;
+
+        bData[p] = bVal;
+        bData[p + 1] = bVal;
+        bData[p + 2] = bVal;
+        bData[p + 3] = 255;
+      }
+
+      colorCtx.putImageData(colorImg, 0, 0);
+      bumpCtx.putImageData(bumpImg, 0, 0);
+
+      const colorMap = new THREE.CanvasTexture(colorCanvas);
+      colorMap.colorSpace = THREE.SRGBColorSpace;
+      colorMap.anisotropy = 8;
+
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      bumpMap.anisotropy = 8;
+
+      return { colorMap, bumpMap };
+    }
+
+    function createEarthTextures() {
+      const w = 1024;
+      const h = 512;
+
+      const colorCanvas = document.createElement('canvas');
+      colorCanvas.width = w;
+      colorCanvas.height = h;
+      const colorCtx = colorCanvas.getContext('2d');
+      const colorImg = colorCtx.createImageData(w, h);
+      const cData = colorImg.data;
+
+      const roughCanvas = document.createElement('canvas');
+      roughCanvas.width = w;
+      roughCanvas.height = h;
+      const roughCtx = roughCanvas.getContext('2d');
+      const roughImg = roughCtx.createImageData(w, h);
+      const rData = roughImg.data;
+
+      const cloudCanvas = document.createElement('canvas');
+      cloudCanvas.width = w;
+      cloudCanvas.height = h;
+      const cloudCtx = cloudCanvas.getContext('2d');
+      const cloudImg = cloudCtx.createImageData(w, h);
+      const clData = cloudImg.data;
+
+      const fbmLand = createFBM(512, 5, 10, 5);
+      const fbmDetail = createFBM(888, 4, 32, 16);
+      const fbmClouds = createFBM(1337, 5, 14, 7);
+
+      // Stylized continental blobs to give an authentic Earth silhouette
+      const continents = [
+        // Americas
+        { u: 0.24, v: 0.34, ru: 0.11, rv: 0.14, weight: 0.34 },
+        { u: 0.30, v: 0.62, ru: 0.07, rv: 0.16, weight: 0.34 },
+        // Eurasia & Africa
+        { u: 0.56, v: 0.32, ru: 0.18, rv: 0.13, weight: 0.36 },
+        { u: 0.53, v: 0.54, ru: 0.09, rv: 0.15, weight: 0.35 },
+        // Southeast Asia / Oceania
+        { u: 0.77, v: 0.67, ru: 0.07, rv: 0.08, weight: 0.32 },
+        // Greenland
+        { u: 0.38, v: 0.17, ru: 0.05, rv: 0.05, weight: 0.30 }
+      ];
+
+      for (let y = 0; y < h; y++) {
+        const v = y / h;
+        const absLat = Math.abs(v - 0.5) * 2; // 0 equator -> 1 pole
+        for (let x = 0; x < w; x++) {
+          const u = x / w;
+          const nLand = fbmLand(u, v);
+          const nDet = fbmDetail(u, v);
+
+          let contBoost = 0;
+          for (const blob of continents) {
+            let du = Math.abs(u - blob.u);
+            if (du > 0.5) du = 1 - du;
+            const dv = v - blob.v;
+            const d2 = (du * du) / (blob.ru * blob.ru) + (dv * dv) / (blob.rv * blob.rv);
+            if (d2 < 2.2) {
+              contBoost += blob.weight * Math.exp(-d2 * 1.15);
+            }
+          }
+
+          const elevation = nLand * 0.78 + nDet * 0.22 + contBoost - 0.56;
+          const isIceCap = absLat > 0.84 + (nDet - 0.5) * 0.08;
+
+          let r, g, b, rough;
+
+          if (isIceCap) {
+            r = 232;
+            g = 242;
+            b = 250;
+            rough = 215;
+          } else if (elevation > 0.055) {
+            // Land biomes
+            const hNorm = Math.min(1, (elevation - 0.055) / 0.32);
+            const arid = Math.max(0, 1 - Math.abs(absLat - 0.32) * 3.8) * Math.max(0, nDet - 0.42) * 1.9;
+
+            // Base lush green -> highland brown -> snow peak
+            r = 42 + hNorm * 82 + arid * 125;
+            g = 112 + hNorm * 45 + arid * 56;
+            b = 64 + hNorm * 24 + arid * 18;
+
+            if (hNorm > 0.75) {
+              const snow = (hNorm - 0.75) / 0.25;
+              r = r * (1 - snow) + 228 * snow;
+              g = g * (1 - snow) + 234 * snow;
+              b = b * (1 - snow) + 242 * snow;
+            }
+            rough = 225;
+          } else {
+            // Ocean depth gradient + shallow turquoise shelves
+            const shelf = Math.max(0, Math.min(1, (elevation + 0.08) / 0.135));
+            r = 10 + shelf * 24;
+            g = 42 + shelf * 74;
+            b = 98 + shelf * 78;
+            rough = 95;
+          }
+
+          const idx = (y * w + x) * 4;
+          cData[idx] = Math.round(Math.min(255, Math.max(0, r)));
+          cData[idx + 1] = Math.round(Math.min(255, Math.max(0, g)));
+          cData[idx + 2] = Math.round(Math.min(255, Math.max(0, b)));
+          cData[idx + 3] = 255;
+
+          rData[idx] = rough;
+          rData[idx + 1] = rough;
+          rData[idx + 2] = rough;
+          rData[idx + 3] = 255;
+
+          // Swirling clouds
+          const swirlU = u + Math.sin(v * Math.PI * 5) * 0.04;
+          const cl = fbmClouds(swirlU, v);
+          const clAlpha = Math.max(0, Math.min(1, (cl - 0.50) * 3.2));
+          clData[idx] = 245;
+          clData[idx + 1] = 250;
+          clData[idx + 2] = 255;
+          clData[idx + 3] = Math.round(clAlpha * 235);
+        }
+      }
+
+      colorCtx.putImageData(colorImg, 0, 0);
+      roughCtx.putImageData(roughImg, 0, 0);
+      cloudCtx.putImageData(cloudImg, 0, 0);
+
+      const colorMap = new THREE.CanvasTexture(colorCanvas);
+      colorMap.colorSpace = THREE.SRGBColorSpace;
+      colorMap.anisotropy = 8;
+
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      const cloudMap = new THREE.CanvasTexture(cloudCanvas);
+      cloudMap.colorSpace = THREE.SRGBColorSpace;
+
+      return { colorMap, roughnessMap, cloudMap };
+    }
+
+    function createStarPointTexture() {
+      const size = 64;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      const c = size / 2;
+      const grad = ctx.createRadialGradient(c, c, 0, c, c, c);
+      grad.addColorStop(0.0, 'rgba(255, 255, 255, 1.0)');
+      grad.addColorStop(0.28, 'rgba(226, 232, 240, 0.85)');
+      grad.addColorStop(0.65, 'rgba(148, 163, 184, 0.18)');
+      grad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function createLabelSprite(text, options = {}) {
+      const {
+        textColor = '#f8fafc',
+        borderColor = 'rgba(148, 163, 184, 0.45)',
+        bgColor = 'rgba(10, 15, 30, 0.82)',
+        fontSize = 36,
+        scaleX = 4.6,
+        scaleY = 1.15,
+        bold = true
+      } = options;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.font = `${bold ? '700' : '600'} ${fontSize}px "Segoe UI", system-ui, -apple-system, Roboto, sans-serif`;
+      const metrics = ctx.measureText(text);
+      const padX = 34;
+      const pillW = Math.min(canvas.width - 16, Math.max(180, metrics.width + padX * 2));
+      const pillH = 74;
+      const x = (canvas.width - pillW) / 2;
+      const y = (canvas.height - pillH) / 2;
+      const radius = 37;
+
+      // Rounded glass pill
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + pillW - radius, y);
+      ctx.quadraticCurveTo(x + pillW, y, x + pillW, y + radius);
+      ctx.lineTo(x + pillW, y + pillH - radius);
+      ctx.quadraticCurveTo(x + pillW, y + pillH, x + pillW - radius, y + pillH);
+      ctx.lineTo(x + radius, y + pillH);
+      ctx.quadraticCurveTo(x, y + pillH, x, y + pillH - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = borderColor;
+      ctx.stroke();
+
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+      ctx.shadowBlur = 6;
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.minFilter = THREE.LinearFilter;
+
+      const mat = new THREE.SpriteMaterial({
+        map: tex,
+        transparent: true,
+        depthWrite: false,
+        depthTest: false
+      });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(scaleX, scaleY, 1);
+      sprite.renderOrder = 20;
+      return sprite;
+    }
+
+    // =========================================================================
+    // 3. CORE THREE.JS SCENE, CAMERA, RENDERER & CONTROLS
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+    } catch (err) {
+      document.getElementById('error-overlay').classList.add('show');
+      document.getElementById('error-message').textContent = 'Trình duyệt hiện tại không hỗ trợ WebGL để hiển thị mô phỏng 3D.';
+      throw err;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = false; // Explicitly disabled: no eclipse cross-shadows in Slide 1
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#03050c');
+
+    const camera = new THREE.PerspectiveCamera(
+      40,
+      (container.clientWidth || window.innerWidth) / (container.clientHeight || window.innerHeight),
+      0.1,
+      300
+    );
+
+    const DEFAULT_CAM_POS = new THREE.Vector3(0.0, 2.2, 24.8);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(-0.3, 0.15, 0.0);
+
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(DEFAULT_CAM_TARGET);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.enablePan = true;
+    controls.minDistance = 2.8;
+    controls.maxDistance = 44;
+    controls.update();
+
+    // =========================================================================
+    // 4. DEEP SPACE STARFIELD BACKGROUND
+    // =========================================================================
+    function createStarfield() {
+      const starCount = 2200;
+      const positions = new Float32Array(starCount * 3);
+      const colors = new Float32Array(starCount * 3);
+      const rand = mulberry32(4242);
+
+      const palette = [
+        new THREE.Color('#ffffff'),
+        new THREE.Color('#e0f2fe'),
+        new THREE.Color('#fef9c3'),
+        new THREE.Color('#c7d2fe')
+      ];
+
+      for (let i = 0; i < starCount; i++) {
+        const radius = 58 + rand() * 85;
+        const theta = rand() * Math.PI * 2;
+        const phi = Math.acos(2 * rand() - 1);
+        positions[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = radius * Math.cos(phi);
+        positions[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
+
+        const col = palette[Math.floor(rand() * palette.length)];
+        const brightness = 0.45 + rand() * 0.55;
+        colors[i * 3] = col.r * brightness;
+        colors[i * 3 + 1] = col.g * brightness;
+        colors[i * 3 + 2] = col.b * brightness;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+      const mat = new THREE.PointsMaterial({
+        size: 0.65,
+        map: createStarPointTexture(),
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+
+      const stars = new THREE.Points(geo, mat);
+      scene.add(stars);
+      return stars;
+    }
+
+    const starfield = createStarfield();
+
+    // =========================================================================
+    // 5. CELESTIAL BODIES (LEFT: SUN -> CENTER: MOON -> RIGHT: EARTH)
+    // =========================================================================
+    const MOON_POS = new THREE.Vector3(-0.2, 0.55, -2.4);
+    const EARTH_POS = new THREE.Vector3(8.8, -0.75, 2.9);
+
+    const SUN_RADIUS = 2.35;
+    const MOON_RADIUS = 1.72;
+    const EARTH_RADIUS = 2.12;
+
+    // --- 5A. SUN ---
+    const sunGroup = new THREE.Group();
+    const sunTex = createSunTexture();
+    const sunMat = new THREE.MeshBasicMaterial({
+      map: sunTex,
+      color: new THREE.Color('#ffffff')
+    });
+    const sunMesh = new THREE.Mesh(new THREE.SphereGeometry(SUN_RADIUS, 48, 48), sunMat);
+    sunMesh.castShadow = false;
+    sunMesh.receiveShadow = false;
+    sunGroup.add(sunMesh);
+
+    const sunInnerGlowMat = new THREE.SpriteMaterial({
+      map: createSunGlowTexture(false),
+      color: new THREE.Color('#fde047'),
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const sunInnerGlow = new THREE.Sprite(sunInnerGlowMat);
+    sunInnerGlow.scale.set(SUN_RADIUS * 4.0, SUN_RADIUS * 4.0, 1);
+    sunGroup.add(sunInnerGlow);
+
+    const sunOuterGlowMat = new THREE.SpriteMaterial({
+      map: createSunGlowTexture(true),
+      color: new THREE.Color('#f59e0b'),
+      transparent: true,
+      opacity: 0.72,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const sunOuterGlow = new THREE.Sprite(sunOuterGlowMat);
+    sunOuterGlow.scale.set(SUN_RADIUS * 6.4, SUN_RADIUS * 6.4, 1);
+    sunGroup.add(sunOuterGlow);
+
+    const sunLabel = createLabelSprite('☀ MẶT TRỜI', {
+      textColor: '#fde047',
+      borderColor: 'rgba(253, 224, 71, 0.65)',
+      bgColor: 'rgba(28, 18, 6, 0.84)',
+      fontSize: 38,
+      scaleX: 4.5,
+      scaleY: 1.12
+    });
+    sunLabel.position.set(0, -SUN_RADIUS - 1.15, 0);
+    sunGroup.add(sunLabel);
+    scene.add(sunGroup);
+
+    // --- 5B. MOON ---
+    const moonGroup = new THREE.Group();
+    moonGroup.position.copy(MOON_POS);
+
+    const { colorMap: moonColorMap, bumpMap: moonBumpMap } = createMoonTextures();
+    const moonMat = new THREE.MeshStandardMaterial({
+      map: moonColorMap,
+      bumpMap: moonBumpMap,
+      bumpScale: 0.14,
+      roughness: 0.93,
+      metalness: 0.03
+    });
+    const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(MOON_RADIUS, 72, 72), moonMat);
+    moonMesh.castShadow = false;    // Pedagogical rule: no cross-shadowing
+    moonMesh.receiveShadow = false;
+    moonMesh.rotation.y = 1.05;     // Orient hero craters nicely toward the sunlit & closeup zone
+    moonGroup.add(moonMesh);
+
+    const moonLabel = createLabelSprite('Mặt Trăng', {
+      textColor: '#f1f5f9',
+      borderColor: 'rgba(226, 232, 240, 0.48)',
+      bgColor: 'rgba(10, 15, 30, 0.84)',
+      fontSize: 36,
+      scaleX: 3.9,
+      scaleY: 0.98
+    });
+    moonLabel.position.set(0, -MOON_RADIUS - 0.95, 0);
+    moonGroup.add(moonLabel);
+    scene.add(moonGroup);
+
+    // --- 5C. EARTH ---
+    const earthGroup = new THREE.Group();
+    earthGroup.position.copy(EARTH_POS);
+
+    const { colorMap: earthColorMap, roughnessMap: earthRoughMap, cloudMap: earthCloudMap } = createEarthTextures();
+    const earthMat = new THREE.MeshStandardMaterial({
+      map: earthColorMap,
+      roughnessMap: earthRoughMap,
+      roughness: 0.82,
+      metalness: 0.06
+    });
+    const earthMesh = new THREE.Mesh(new THREE.SphereGeometry(EARTH_RADIUS, 64, 64), earthMat);
+    earthMesh.castShadow = false;   // Pedagogical rule: no cross-shadowing
+    earthMesh.receiveShadow = false;
+    earthMesh.rotation.z = THREE.MathUtils.degToRad(23.4);
+    earthMesh.rotation.y = -1.65;
+    earthGroup.add(earthMesh);
+
+    // Cloud layer
+    const cloudMat = new THREE.MeshStandardMaterial({
+      map: earthCloudMap,
+      transparent: true,
+      opacity: 0.72,
+      roughness: 0.95,
+      metalness: 0.0,
+      depthWrite: false
+    });
+    const cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(EARTH_RADIUS * 1.018, 56, 56), cloudMat);
+    cloudMesh.castShadow = false;
+    cloudMesh.receiveShadow = false;
+    earthGroup.add(cloudMesh);
+
+    // Thin Blue Atmospheric Rim Shell (Fresnel Shader)
+    const atmosphereUniforms = {
+      uSunDir: { value: new THREE.Vector3(-1, 0, 0.3).normalize() },
+      uIntensity: { value: 1.0 }
+    };
+    const atmosphereMat = new THREE.ShaderMaterial({
+      uniforms: atmosphereUniforms,
+      vertexShader: `
+        varying vec3 vNormalWorld;
+        varying vec3 vViewDir;
+        void main() {
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vNormalWorld = normalize(mat3(modelMatrix) * normal);
+          vViewDir = normalize(cameraPosition - worldPos.xyz);
+          gl_Position = projectionMatrix * viewMatrix * worldPos;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uSunDir;
+        uniform float uIntensity;
+        varying vec3 vNormalWorld;
+        varying vec3 vViewDir;
+        void main() {
+          float fresnel = pow(1.0 - max(0.0, dot(vNormalWorld, vViewDir)), 2.8);
+          float daySide = smoothstep(-0.35, 0.75, dot(vNormalWorld, uSunDir));
+          float alpha = fresnel * (0.28 + 0.72 * daySide) * uIntensity;
+          vec3 skyColor = mix(vec3(0.18, 0.55, 0.98), vec3(0.45, 0.84, 1.0), fresnel);
+          gl_FragColor = vec4(skyColor, alpha * 0.92);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.FrontSide
+    });
+    const atmosphereMesh = new THREE.Mesh(new THREE.SphereGeometry(EARTH_RADIUS * 1.075, 56, 56), atmosphereMat);
+    earthGroup.add(atmosphereMesh);
+
+    const earthLabel = createLabelSprite('Trái Đất', {
+      textColor: '#7dd3fc',
+      borderColor: 'rgba(56, 189, 248, 0.6)',
+      bgColor: 'rgba(8, 20, 38, 0.84)',
+      fontSize: 38,
+      scaleX: 3.9,
+      scaleY: 1.02
+    });
+    earthLabel.position.set(0, -EARTH_RADIUS - 1.02, 0);
+    earthGroup.add(earthLabel);
+    scene.add(earthGroup);
+
+    // =========================================================================
+    // 6. PEDAGOGICAL LIGHTING (DIRECTIONALLIGHT AT SUN CENTER)
+    // =========================================================================
+    const sunLight = new THREE.DirectionalLight('#fff8dc', 3.45);
+    sunLight.castShadow = false;
+    sunLight.target.position.copy(MOON_POS);
+    scene.add(sunLight);
+    scene.add(sunLight.target);
+
+    // Subtle cosmic ambient light: very dim so unlit side & sun-off state prove Moon doesn't emit light
+    const ambientLight = new THREE.AmbientLight('#475569', 0.14);
+    scene.add(ambientLight);
+
+    // =========================================================================
+    // 7. 3D LIGHT RAYS, ARROWHEADS, PHOTON PULSES & DIFFUSE MICRO-SCATTER
+    // =========================================================================
+    const raysRoot = new THREE.Group();
+    scene.add(raysRoot);
+
+    const incomingRayGroup = new THREE.Group();
+    const reflectedRayGroup = new THREE.Group();
+    const diffuseScatterGroup = new THREE.Group();
+    const closeupMicroGroup = new THREE.Group();
+    raysRoot.add(incomingRayGroup, reflectedRayGroup, diffuseScatterGroup, closeupMicroGroup);
+
+    // Ray Labels
+    const incomingRayLabel = createLabelSprite('Chùm sáng Mặt Trời', {
+      textColor: '#fde047',
+      borderColor: 'rgba(253, 224, 71, 0.55)',
+      bgColor: 'rgba(24, 18, 6, 0.78)',
+      fontSize: 30,
+      scaleX: 4.1,
+      scaleY: 0.92,
+      bold: true
+    });
+    raysRoot.add(incomingRayLabel);
+
+    const reflectedRayLabel = createLabelSprite('Ánh sáng phản xạ', {
+      textColor: '#bae6fd',
+      borderColor: 'rgba(186, 230, 253, 0.55)',
+      bgColor: 'rgba(10, 22, 38, 0.78)',
+      fontSize: 30,
+      scaleX: 3.9,
+      scaleY: 0.92,
+      bold: true
+    });
+    raysRoot.add(reflectedRayLabel);
+
+    // Shared geometries & materials for ray tubes, arrowheads, and animated photon beads
+    const unitCylinderGeo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, false);
+    const arrowConeGeo = new THREE.ConeGeometry(0.145, 0.44, 12);
+    const smallArrowConeGeo = new THREE.ConeGeometry(0.095, 0.28, 10);
+    const photonGeo = new THREE.SphereGeometry(0.095, 10, 10);
+    const UP_VEC = new THREE.Vector3(0, 1, 0);
+
+    const incomingCoreMat = new THREE.MeshBasicMaterial({
+      color: '#fde047',
+      transparent: true,
+      opacity: 0.94
+    });
+    const incomingGlowMat = new THREE.MeshBasicMaterial({
+      color: '#facc15',
+      transparent: true,
+      opacity: 0.25,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const incomingArrowMat = new THREE.MeshBasicMaterial({
+      color: '#fef08a',
+      transparent: true,
+      opacity: 0.98
+    });
+
+    const reflectedCoreMat = new THREE.MeshBasicMaterial({
+      color: '#e0f2fe',
+      transparent: true,
+      opacity: 0.86
+    });
+    const reflectedGlowMat = new THREE.MeshBasicMaterial({
+      color: '#fde047',
+      transparent: true,
+      opacity: 0.22,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const reflectedArrowMat = new THREE.MeshBasicMaterial({
+      color: '#fef9c3',
+      transparent: true,
+      opacity: 0.94
+    });
+
+    const scatterBeamMat = new THREE.MeshBasicMaterial({
+      color: '#fef08a',
+      transparent: true,
+      opacity: 0.34,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const microIncomingMat = new THREE.MeshBasicMaterial({
+      color: '#fde047',
+      transparent: true,
+      opacity: 0.92
+    });
+    const microScatterMat = new THREE.MeshBasicMaterial({
+      color: '#7dd3fc',
+      transparent: true,
+      opacity: 0.86
+    });
+    const microHitRingGeo = new THREE.RingGeometry(0.04, 0.085, 20);
+    const microHitRingMat = new THREE.MeshBasicMaterial({
+      color: '#fef08a',
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+
+    const incomingPhotonMat = new THREE.MeshBasicMaterial({
+      color: '#fef08a',
+      transparent: true,
+      opacity: 0.96
+    });
+    const reflectedPhotonMat = new THREE.MeshBasicMaterial({
+      color: '#e0f2fe',
+      transparent: true,
+      opacity: 0.95
+    });
+
+    let photonTracks = [];
+
+    function clearGroup(group) {
+      while (group.children.length > 0) {
+        group.remove(group.children[0]);
+      }
+    }
+
+    function addRaySegment(group, start, end, options = {}) {
+      const {
+        radius = 0.036,
+        glowRadius = 0.09,
+        coreMat = incomingCoreMat,
+        glowMat = incomingGlowMat,
+        arrowMat = incomingArrowMat,
+        arrowFractions = [0.42, 0.78],
+        smallArrow = false,
+        withPhotons = true,
+        photonSpeed = 0.38,
+        photonMat = incomingPhotonMat,
+        photonOffset = 0
+      } = options;
+
+      const delta = new THREE.Vector3().subVectors(end, start);
+      const len = delta.length();
+      if (len < 0.05) return;
+
+      const dir = delta.clone().normalize();
+      const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
+      const quat = new THREE.Quaternion().setFromUnitVectors(UP_VEC, dir);
+
+      const core = new THREE.Mesh(unitCylinderGeo, coreMat);
+      core.scale.set(radius, len, radius);
+      core.position.copy(mid);
+      core.quaternion.copy(quat);
+      group.add(core);
+
+      if (glowMat && glowRadius > 0) {
+        const glow = new THREE.Mesh(unitCylinderGeo, glowMat);
+        glow.scale.set(glowRadius, len, glowRadius);
+        glow.position.copy(mid);
+        glow.quaternion.copy(quat);
+        group.add(glow);
+      }
+
+      const coneGeo = smallArrow ? smallArrowConeGeo : arrowConeGeo;
+      for (const f of arrowFractions) {
+        const cone = new THREE.Mesh(coneGeo, arrowMat);
+        cone.position.lerpVectors(start, end, f);
+        cone.quaternion.copy(quat);
+        group.add(cone);
+      }
+
+      if (withPhotons) {
+        for (let k = 0; k < 2; k++) {
+          const pMesh = new THREE.Mesh(photonGeo, photonMat);
+          group.add(pMesh);
+          photonTracks.push({
+            mesh: pMesh,
+            start: start.clone(),
+            end: end.clone(),
+            phase: (photonOffset + k * 0.5) % 1,
+            speed: photonSpeed
+          });
+        }
+      }
+    }
+
+    // Ray-sphere intersection helper: find first hit point on Moon surface for a parallel ray
+    function intersectSphere(rayOrigin, rayDir, sphereCenter, sphereRadius) {
+      const oc = new THREE.Vector3().subVectors(rayOrigin, sphereCenter);
+      const b = oc.dot(rayDir);
+      const c = oc.dot(oc) - sphereRadius * sphereRadius;
+      const disc = b * b - c;
+      if (disc < 0) return null;
+      const t = -b - Math.sqrt(disc);
+      if (t <= 0) return null;
+      return rayOrigin.clone().addScaledVector(rayDir, t);
+    }
+
+    // Compute Sun position for a given angle slider value (-38..+38 deg)
+    function computeSunPosition(angleDeg) {
+      const dist = 10.6;
+      // Keep Sun cleanly on the left side while swinging forward/back to shift illumination phase
+      const phi = THREE.MathUtils.degToRad(152 - angleDeg * 0.68);
+      const x = MOON_POS.x + dist * Math.cos(phi);
+      const z = MOON_POS.z + dist * Math.sin(phi);
+      const y = MOON_POS.y - 0.15 - (angleDeg / 38) * 1.65;
+      return new THREE.Vector3(x, y, z);
+    }
+
+    // Store latest closeup anchor for smooth camera focus on the lit rocky lunar surface
+    let closeupTargetPoint = new THREE.Vector3();
+    let closeupCamPosition = new THREE.Vector3();
+
+    function rebuildLightSystem(angleDeg) {
+      const sunPos = computeSunPosition(angleDeg);
+      sunGroup.position.copy(sunPos);
+
+      // Keep DirectionalLight centered precisely at the Sun pointing toward the Moon
+      sunLight.position.copy(sunPos);
+      sunLight.target.position.copy(MOON_POS);
+      sunLight.target.updateMatrixWorld();
+
+      const dirSunToMoon = new THREE.Vector3().subVectors(MOON_POS, sunPos).normalize();
+      const dirMoonToSun = dirSunToMoon.clone().negate();
+      const dirMoonToEarth = new THREE.Vector3().subVectors(EARTH_POS, MOON_POS).normalize();
+
+      // Update Earth atmosphere shader sun direction
+      atmosphereUniforms.uSunDir.value.copy(dirMoonToSun);
+
+      // Clear previous rays
+      clearGroup(incomingRayGroup);
+      clearGroup(reflectedRayGroup);
+      clearGroup(diffuseScatterGroup);
+      clearGroup(closeupMicroGroup);
+      photonTracks = [];
+
+      // Orthonormal basis perpendicular to incoming sunlight (for parallel beam bundle)
+      const worldUp = new THREE.Vector3(0, 1, 0);
+      const rightPerp = new THREE.Vector3().crossVectors(dirSunToMoon, worldUp).normalize();
+      const upPerp = new THREE.Vector3().crossVectors(rightPerp, dirSunToMoon).normalize();
+
+      // 5 parallel incoming rays from Sun -> Moon illuminated hemisphere
+      const parallelOffsets = [
+        { u: 0.0, v: 0.0 },
+        { u: 0.0, v: 0.92 },
+        { u: 0.0, v: -0.92 },
+        { u: 0.85, v: 0.42 },
+        { u: -0.78, v: -0.38 }
+      ];
+
+      const sunSurfaceDist = sunPos.distanceTo(MOON_POS);
+      const startBackoff = sunSurfaceDist - SUN_RADIUS - 0.55;
+
+      parallelOffsets.forEach((off, idx) => {
+        const lateral = new THREE.Vector3()
+          .addScaledVector(rightPerp, off.u)
+          .addScaledVector(upPerp, off.v);
+        const rayOrigin = MOON_POS.clone().add(lateral).addScaledVector(dirSunToMoon, -startBackoff);
+        const hit = intersectSphere(rayOrigin, dirSunToMoon, MOON_POS, MOON_RADIUS + 0.03);
+        if (hit) {
+          addRaySegment(incomingRayGroup, rayOrigin, hit, {
+            radius: idx === 0 ? 0.044 : 0.034,
+            glowRadius: idx === 0 ? 0.115 : 0.088,
+            coreMat: incomingCoreMat,
+            glowMat: incomingGlowMat,
+            arrowMat: incomingArrowMat,
+            arrowFractions: [0.36, 0.74],
+            withPhotons: true,
+            photonSpeed: 0.42,
+            photonMat: incomingPhotonMat,
+            photonOffset: idx * 0.19
+          });
+        }
+      });
+
+      // Position incoming ray label cleanly above the incoming bundle
+      const inLabelPos = new THREE.Vector3()
+        .lerpVectors(sunPos, MOON_POS, 0.5)
+        .add(new THREE.Vector3(0, 1.95, 0));
+      incomingRayLabel.position.copy(inLabelPos);
+
+      // Compute reflection anchor zone on the Moon's LIT surface that faces BOTH Sun and Earth
+      // Half-vector between Moon->Sun and Moon->Earth guarantees strictly positive dot products with both!
+      const halfVec = new THREE.Vector3().addVectors(dirMoonToSun, dirMoonToEarth).normalize();
+      const reflRight = new THREE.Vector3().crossVectors(halfVec, worldUp).normalize();
+      const reflUp = new THREE.Vector3().crossVectors(reflRight, halfVec).normalize();
+
+      // 4 primary reflected rays from illuminated lunar surface -> Earth
+      const reflOffsets = [
+        { u: 0.0, v: 0.0, earthV: 0.0 },
+        { u: 0.18, v: 0.42, earthV: 0.85 },
+        { u: -0.14, v: -0.44, earthV: -0.82 },
+        { u: -0.32, v: 0.12, earthV: 0.30 }
+      ];
+
+      reflOffsets.forEach((off, idx) => {
+        const surfNormal = halfVec.clone()
+          .addScaledVector(reflRight, off.u)
+          .addScaledVector(reflUp, off.v)
+          .normalize();
+
+        // Ensure the reflection point is strictly on the illuminated side
+        if (surfNormal.dot(dirMoonToSun) < 0.12) {
+          surfNormal.lerp(dirMoonToSun, 0.45).normalize();
+        }
+
+        const startPt = MOON_POS.clone().addScaledVector(surfNormal, MOON_RADIUS + 0.04);
+        const targetOnEarth = EARTH_POS.clone()
+          .addScaledVector(dirMoonToEarth, -(EARTH_RADIUS + 0.28))
+          .add(new THREE.Vector3(0, off.earthV, 0));
+
+        addRaySegment(reflectedRayGroup, startPt, targetOnEarth, {
+          radius: idx === 0 ? 0.036 : 0.027,
+          glowRadius: idx === 0 ? 0.095 : 0.072,
+          coreMat: reflectedCoreMat,
+          glowMat: reflectedGlowMat,
+          arrowMat: reflectedArrowMat,
+          arrowFractions: [0.34, 0.72],
+          smallArrow: idx !== 0,
+          withPhotons: true,
+          photonSpeed: 0.36,
+          photonMat: reflectedPhotonMat,
+          photonOffset: (idx * 0.23 + 0.12) % 1
+        });
+      });
+
+      // Position reflected ray label cleanly above the reflected bundle
+      const outLabelPos = new THREE.Vector3()
+        .lerpVectors(MOON_POS, EARTH_POS, 0.5)
+        .add(new THREE.Vector3(0.25, 1.85, 0));
+      reflectedRayLabel.position.copy(outLabelPos);
+
+      // Subtle global diffuse scatter rays radiating in non-Earth directions to illustrate rough surface scattering
+      const scatterDirs = [
+        halfVec.clone().addScaledVector(reflUp, 0.88).addScaledVector(reflRight, -0.2).normalize(),
+        halfVec.clone().addScaledVector(reflUp, -0.86).addScaledVector(reflRight, 0.15).normalize(),
+        halfVec.clone().addScaledVector(reflUp, 0.52).addScaledVector(reflRight, -0.78).normalize(),
+        halfVec.clone().addScaledVector(reflUp, -0.45).addScaledVector(reflRight, -0.82).normalize()
+      ];
+
+      scatterDirs.forEach((sDir) => {
+        const originN = halfVec.clone().lerp(sDir, 0.25).normalize();
+        const p0 = MOON_POS.clone().addScaledVector(originN, MOON_RADIUS + 0.03);
+        const p1 = p0.clone().addScaledVector(sDir, 2.35);
+        addRaySegment(diffuseScatterGroup, p0, p1, {
+          radius: 0.018,
+          glowRadius: 0,
+          coreMat: scatterBeamMat,
+          glowMat: null,
+          arrowMat: scatterBeamMat,
+          arrowFractions: [0.92],
+          smallArrow: true,
+          withPhotons: false
+        });
+      });
+
+      // --- MICRO DIFFUSE REFLECTION DIAGRAM (SHOWN IN CLOSE-UP MODE) ---
+      // Anchor on the brightly lit rocky region facing the camera and Sun
+      const microPatchNormal = halfVec.clone().lerp(dirMoonToSun, 0.28).normalize();
+      const microAnchor = MOON_POS.clone().addScaledVector(microPatchNormal, MOON_RADIUS + 0.025);
+
+      const mRight = new THREE.Vector3().crossVectors(microPatchNormal, worldUp).normalize();
+      const mUp = new THREE.Vector3().crossVectors(mRight, microPatchNormal).normalize();
+
+      const microHits = [
+        microPatchNormal.clone(),
+        microPatchNormal.clone().addScaledVector(mUp, 0.17).addScaledVector(mRight, -0.14).normalize(),
+        microPatchNormal.clone().addScaledVector(mUp, -0.16).addScaledVector(mRight, 0.13).normalize()
+      ];
+
+      microHits.forEach((nHit, hIdx) => {
+        const hitPos = MOON_POS.clone().addScaledVector(nHit, MOON_RADIUS + 0.02);
+
+        // Glowing impact ring flush with lunar surface
+        const ring = new THREE.Mesh(microHitRingGeo, microHitRingMat);
+        ring.position.copy(hitPos);
+        ring.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nHit);
+        closeupMicroGroup.add(ring);
+
+        // Incoming micro ray from Sun direction
+        const inStart = hitPos.clone().addScaledVector(dirMoonToSun, 1.45);
+        addRaySegment(closeupMicroGroup, inStart, hitPos, {
+          radius: 0.02,
+          glowRadius: 0.045,
+          coreMat: microIncomingMat,
+          glowMat: incomingGlowMat,
+          arrowMat: microIncomingMat,
+          arrowFractions: [0.58],
+          smallArrow: true,
+          withPhotons: false
+        });
+
+        // 4 fanned diffuse scatter rays from rough rock micro-facets
+        const fanOffsets = [
+          { a: -0.65, b: 0.55 },
+          { a: 0.18, b: 0.68 },
+          { a: 0.65, b: 0.12 },
+          { a: 0.35, b: -0.62 }
+        ];
+        fanOffsets.forEach((f, fIdx) => {
+          const scatterDir = nHit.clone()
+            .addScaledVector(mRight, f.a)
+            .addScaledVector(mUp, f.b)
+            .normalize();
+          const outEnd = hitPos.clone().addScaledVector(scatterDir, 0.92 + (fIdx % 2) * 0.25);
+          addRaySegment(closeupMicroGroup, hitPos, outEnd, {
+            radius: 0.013,
+            glowRadius: 0,
+            coreMat: fIdx === 2 && hIdx === 0 ? reflectedCoreMat : microScatterMat,
+            glowMat: null,
+            arrowMat: fIdx === 2 && hIdx === 0 ? reflectedArrowMat : microScatterMat,
+            arrowFractions: [0.88],
+            smallArrow: true,
+            withPhotons: false
+          });
+        });
+      });
+
+      // Compute ideal close-up camera framing for this lighting angle
+      closeupTargetPoint.copy(microAnchor).lerp(MOON_POS, 0.35);
+      const camOffsetDir = microPatchNormal.clone()
+        .addScaledVector(mRight, 0.25)
+        .addScaledVector(mUp, 0.22)
+        .normalize();
+      closeupCamPosition.copy(MOON_POS).addScaledVector(camOffsetDir, MOON_RADIUS + 2.85);
+    }
+
+    // =========================================================================
+    // 8. INTERACTIVE STATE, SMOOTH CAMERA TRANSITIONS & HUD BINDING
+    // =========================================================================
+    let isSunOn = true;
+    let isCloseup = false;
+    let sunPower = 1.0;        // Smooth animated 0..1 for Sun on/off transitions
+    let currentAngle = 0;
+
+    // Camera transition state
+    let camAnim = null;
+
+    function startCameraTransition(targetPos, targetLookAt, durationMs = 920) {
+      camAnim = {
+        startPos: camera.position.clone(),
+        endPos: targetPos.clone(),
+        startTarget: controls.target.clone(),
+        endTarget: targetLookAt.clone(),
+        startTime: performance.now(),
+        duration: durationMs
+      };
+    }
+
+    // Cancel auto-transition immediately if user manually orbits or zooms
+    controls.addEventListener('start', () => {
+      camAnim = null;
+    });
+
+    // DOM Elements
+    const btnToggleSun = document.getElementById('btn-toggle-sun');
+    const btnCloseup = document.getElementById('btn-closeup');
+    const btnReset = document.getElementById('btn-reset');
+    const angleSlider = document.getElementById('angle-slider');
+    const angleValue = document.getElementById('angle-value');
+    const statusPill = document.getElementById('status-pill');
+    const statusText = document.getElementById('status-text');
+    const closeupCallout = document.getElementById('closeup-callout');
+    const slideCard = document.getElementById('slide-card');
+    const btnCollapse = document.getElementById('btn-collapse');
+
+    function syncUI() {
+      // Sun button & status pill
+      if (isSunOn) {
+        btnToggleSun.textContent = '☀️ Tắt ánh sáng Mặt Trời';
+        btnToggleSun.classList.add('active-sun');
+        btnToggleSun.classList.remove('sun-off-btn');
+        btnToggleSun.setAttribute('aria-pressed', 'true');
+        statusPill.classList.remove('sun-off');
+        statusText.textContent = 'Mặt Trời đang chiếu sáng → Mặt Trăng phản xạ';
+      } else {
+        btnToggleSun.textContent = '☀️ Bật ánh sáng Mặt Trời';
+        btnToggleSun.classList.remove('active-sun');
+        btnToggleSun.classList.add('sun-off-btn');
+        btnToggleSun.setAttribute('aria-pressed', 'false');
+        statusPill.classList.add('sun-off');
+        statusText.textContent = 'Đã tắt Mặt Trời → Mặt Trăng tối (không tự phát sáng)';
+      }
+
+      // Close-up button & callout
+      if (isCloseup) {
+        btnCloseup.textContent = '🌌 Toàn cảnh 3 thiên thể';
+        btnCloseup.classList.add('active-closeup');
+        btnCloseup.setAttribute('aria-pressed', 'true');
+        closeupCallout.classList.add('visible');
+      } else {
+        btnCloseup.textContent = '🔍 Cận cảnh bề mặt Mặt Trăng';
+        btnCloseup.classList.remove('active-closeup');
+        btnCloseup.setAttribute('aria-pressed', 'false');
+        closeupCallout.classList.remove('visible');
+      }
+
+      // Visibility of rays & micro-diagram
+      raysRoot.visible = isSunOn;
+      closeupMicroGroup.visible = isSunOn && isCloseup;
+      incomingRayLabel.visible = isSunOn && !isCloseup;
+      reflectedRayLabel.visible = isSunOn && !isCloseup;
+      diffuseScatterGroup.visible = isSunOn && !isCloseup;
+    }
+
+    btnToggleSun.addEventListener('click', () => {
+      isSunOn = !isSunOn;
+      syncUI();
+    });
+
+    btnCloseup.addEventListener('click', () => {
+      isCloseup = !isCloseup;
+      syncUI();
+      if (isCloseup) {
+        startCameraTransition(closeupCamPosition, closeupTargetPoint, 950);
+      } else {
+        startCameraTransition(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, 900);
+      }
+    });
+
+    function resetView() {
+      isCloseup = false;
+      currentAngle = 0;
+      angleSlider.value = '0';
+      angleValue.textContent = '0°';
+      rebuildLightSystem(0);
+      syncUI();
+      startCameraTransition(DEFAULT_CAM_POS, DEFAULT_CAM_TARGET, 850);
+    }
+
+    btnReset.addEventListener('click', resetView);
+
+    angleSlider.addEventListener('input', (e) => {
+      currentAngle = parseInt(e.target.value, 10) || 0;
+      angleValue.textContent = `${currentAngle > 0 ? '+' : ''}${currentAngle}°`;
+      rebuildLightSystem(currentAngle);
+      syncUI();
+      if (isCloseup) {
+        // Gently follow the shifting illuminated lunar patch when in close-up mode
+        startCameraTransition(closeupCamPosition, closeupTargetPoint, 420);
+      }
+    });
+
+    btnCollapse.addEventListener('click', () => {
+      const collapsed = slideCard.classList.toggle('collapsed');
+      btnCollapse.textContent = collapsed ? '+' : '−';
+    });
+
+    // Keyboard shortcut: R to reset view
+    window.addEventListener('keydown', (e) => {
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.key === 'r' || e.key === 'R') {
+        resetView();
+      }
+    });
+
+    // Resize handler (responsive for 960x540px PowerPoint embed & full-screen)
+    function handleResize() {
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+    window.addEventListener('resize', handleResize);
+
+    // Initialize light system & UI
+    rebuildLightSystem(0);
+    syncUI();
+
+    // =========================================================================
+    // 9. ANIMATION LOOP
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(clock.getDelta(), 0.05);
+      const elapsed = clock.elapsedTime;
+
+      // Smoothly interpolate sunPower (0 = Off, 1 = On)
+      const targetPower = isSunOn ? 1.0 : 0.0;
+      sunPower += (targetPower - sunPower) * Math.min(1, dt * 7.5);
+
+      // Apply Sun intensity to DirectionalLight, Sun glow & surface, Earth atmosphere, ambient
+      sunLight.intensity = 3.45 * sunPower;
+      sunLight.visible = sunPower > 0.005;
+
+      // Dim ambient heavily when Sun is turned off so Moon becomes deeply dark
+      ambientLight.intensity = 0.035 + 0.115 * sunPower;
+
+      // Sun surface and AdditiveBlending corona glow
+      const sunTint = 0.12 + 0.88 * sunPower;
+      sunMat.color.setRGB(sunTint, sunTint * (0.75 + 0.25 * sunPower), sunTint * (0.6 + 0.4 * sunPower));
+      const pulse = 1 + Math.sin(elapsed * 2.2) * 0.035;
+      sunInnerGlowMat.opacity = 0.94 * sunPower;
+      sunOuterGlowMat.opacity = 0.68 * sunPower;
+      sunInnerGlow.scale.set(SUN_RADIUS * 4.0 * pulse, SUN_RADIUS * 4.0 * pulse, 1);
+      sunOuterGlow.scale.set(SUN_RADIUS * 6.4 * (1 + Math.cos(elapsed * 1.5) * 0.045), SUN_RADIUS * 6.4 * (1 + Math.cos(elapsed * 1.5) * 0.045), 1);
+
+      atmosphereUniforms.uIntensity.value = 0.12 + 0.88 * sunPower;
+
+      // Gentle celestial rotation
+      sunMesh.rotation.y += dt * 0.065;
+      moonMesh.rotation.y += dt * (isCloseup ? 0.015 : 0.045);
+      earthMesh.rotation.y += dt * 0.09;
+      cloudMesh.rotation.y += dt * 0.125;
+      starfield.rotation.y += dt * 0.004;
+
+      // Animate photon packets streaming along light rays (Sun -> Moon -> Earth)
+      if (isSunOn) {
+        for (let i = 0; i < photonTracks.length; i++) {
+          const track = photonTracks[i];
+          track.phase = (track.phase + dt * track.speed) % 1;
+          track.mesh.position.lerpVectors(track.start, track.end, track.phase);
+          const edgeFade = Math.sin(track.phase * Math.PI);
+          const s = 0.65 + 0.55 * edgeFade;
+          track.mesh.scale.setScalar(s);
+        }
+      }
+
+      // Smooth camera transition if active
+      if (camAnim) {
+        const rawT = (performance.now() - camAnim.startTime) / camAnim.duration;
+        const t = Math.min(1, Math.max(0, rawT));
+        const eased = easeInOutCubic(t);
+        camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, eased);
+        controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, eased);
+        if (t >= 1) {
+          camAnim = null;
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
